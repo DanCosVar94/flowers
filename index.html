@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Jardín de primavera 🌸</title>
+<title>Jardín de flores 🌸</title>
 
 <style>
 * {
@@ -22,10 +22,10 @@ html, body {
 body {
     background: linear-gradient(
         180deg,
-        #a9cce2 0%,
-        #d8d5e7 25%,
-        #f4dce4 58%,
-        #c5d5b6 100%
+        #b9d5e5 0%,
+        #e6d9e5 35%,
+        #f8dce3 65%,
+        #d1d9bf 100%
     );
 }
 
@@ -34,23 +34,58 @@ canvas {
     width: 100vw;
     height: 100vh;
 }
+/* Cuadro de texto flotante */
+.texto-flotante {
+    position: fixed;
+    top: 12%;
+    left: -350px;
+    z-index: 10;
+
+    padding: 18px 30px;
+    max-width: 320px;
+
+    background: rgba(255, 255, 255, 0.65);
+    backdrop-filter: blur(5px);
+
+    border: 1px solid rgba(255,255,255,0.8);
+    border-radius: 18px;
+
+    color: #a64d70;
+    font-family: Georgia, serif;
+    font-size: 21px;
+    text-align: center;
+
+    box-shadow: 0 5px 25px rgba(120,60,80,0.12);
+
+    animation: desplazamiento 18s linear infinite;
+    pointer-events: none;
+}
+
+@keyframes desplazamiento {
+    0% {
+        left: -350px;
+    }
+    100% {
+        left: 110%;
+    }
+}
 </style>
 </head>
 
 <body>
 <canvas id="c"></canvas>
+<div class="texto-flotante">
+    T'ESTIMO MOLT I MOLT
+</div>
 
 <script>
 const canvas = document.getElementById("c");
-const ctx = canvas.getContext("2d");
+const ctx = canvas.getContext("2d", {
+    alpha: false
+});
 
-let w, h, dpr;
+let w, h;
 let flowers = [];
-let particles = [];
-let flyingPetals = [];
-
-let windTime = 0;
-let windStrength = 0.7;
 
 const palettes = [
     ["#ff1744", "#ff8a80", "#a80d32"],
@@ -61,28 +96,33 @@ const palettes = [
     ["#ec407a", "#f48fb1", "#a91c51"]
 ];
 
-function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    w = window.innerWidth;
-    h = window.innerHeight;
-
-    canvas.width = w * dpr;
-    canvas.height = h * dpr;
-
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-}
-
-window.addEventListener("resize", () => {
-    resize();
-    initializeGarden();
-});
-
 function random(min, max) {
     return Math.random() * (max - min) + min;
 }
 
 // ===============================
-// FLORES
+// CONFIGURACIÓN DE PANTALLA
+// ===============================
+
+function resize() {
+    // Resolución limitada para reducir consumo
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+
+    w = window.innerWidth;
+    h = window.innerHeight;
+
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    drawScene();
+}
+
+window.addEventListener("resize", resize);
+
+// ===============================
+// CREAR FLORES
 // ===============================
 
 function createFlower(X, Y, scale = 1) {
@@ -94,26 +134,28 @@ function createFlower(X, Y, scale = 1) {
         x: X,
         y: Y,
         scale,
-        petals: Math.floor(random(9, 15)),
+        petals: Math.floor(random(9, 14)),
         rotation: random(0, Math.PI * 2),
         palette,
-        phase: random(0, 10),
-        speed: random(0.0004, 0.0012),
-        seed: random(0, 100),
-        born: performance.now()
+        seed: random(0, 100)
     });
 }
 
-function drawPetal(flower, angle, index, time) {
+// ===============================
+// DIBUJAR PÉTALOS
+// ===============================
+
+function drawPetal(flower, angle, index) {
     const {x, y, scale, palette} = flower;
 
     const variation =
-        1 + Math.sin(index * 2.4 + flower.seed) * 0.09;
+        1 + Math.sin(index * 2.4 + flower.seed) * 0.08;
 
     const length = 18 * scale * variation;
     const width = 9.5 * scale * variation;
 
     ctx.save();
+
     ctx.translate(x, y);
     ctx.rotate(angle);
 
@@ -127,11 +169,12 @@ function drawPetal(flower, angle, index, time) {
     gradient.addColorStop(0.75, palette[1]);
     gradient.addColorStop(1, palette[0]);
 
-    ctx.shadowColor = "rgba(80,20,40,0.2)";
-    ctx.shadowBlur = 5 * scale;
-    ctx.shadowOffsetY = 2 * scale;
-
     ctx.fillStyle = gradient;
+
+    // Sombra suave
+    ctx.shadowColor = "rgba(80,20,40,0.16)";
+    ctx.shadowBlur = 3 * scale;
+    ctx.shadowOffsetY = 1.5 * scale;
 
     ctx.beginPath();
     ctx.moveTo(0, 0);
@@ -152,22 +195,28 @@ function drawPetal(flower, angle, index, time) {
 
     ctx.shadowColor = "transparent";
 
-    // Nervadura
-    ctx.strokeStyle = "rgba(255,255,255,0.3)";
-    ctx.lineWidth = 0.65 * scale;
+    // Nervadura central
+    ctx.strokeStyle = "rgba(255,255,255,0.25)";
+    ctx.lineWidth = 0.6 * scale;
 
     ctx.beginPath();
     ctx.moveTo(2 * scale, 0);
+
     ctx.quadraticCurveTo(
         length * 0.8,
         Math.sin(index * 3) * width * 0.15,
         length * 1.55,
         0
     );
+
     ctx.stroke();
 
     ctx.restore();
 }
+
+// ===============================
+// CENTRO DE LA FLOR
+// ===============================
 
 function drawCenter(flower) {
     const {x, y, scale} = flower;
@@ -185,12 +234,13 @@ function drawCenter(flower) {
     gradient.addColorStop(1, "#87400d");
 
     ctx.fillStyle = gradient;
+
     ctx.beginPath();
     ctx.arc(x, y, 10 * scale, 0, Math.PI * 2);
     ctx.fill();
 
-    // Polen
-    for (let i = 0; i < 65; i++) {
+    // Polen estático, sin partículas animadas
+    for (let i = 0; i < 35; i++) {
         const angle = random(0, Math.PI * 2);
         const distance = Math.sqrt(Math.random()) * 8 * scale;
 
@@ -198,68 +248,55 @@ function drawCenter(flower) {
         const py = y + Math.sin(angle) * distance;
 
         ctx.fillStyle = Math.random() > 0.5
-            ? "#fff0a5"
+            ? "#d99b37"
             : "#71380d";
 
         ctx.beginPath();
-        ctx.arc(px, py, random(0.3, 0.85) * scale, 0, Math.PI * 2);
+        ctx.arc(
+            px,
+            py,
+            random(0.3, 0.7) * scale,
+            0,
+            Math.PI * 2
+        );
+
         ctx.fill();
     }
-
-    ctx.fillStyle = "rgba(255,255,220,0.3)";
-    ctx.beginPath();
-    ctx.arc(
-        x - 3 * scale,
-        y - 3 * scale,
-        2.5 * scale,
-        0, Math.PI * 2
-    );
-    ctx.fill();
 }
 
-function drawFlower(flower, time) {
-    const {x, y, petals, rotation, scale} = flower;
+// ===============================
+// DIBUJAR FLOR COMPLETA
+// ===============================
 
-    const age = Math.min(
-        1,
-        (time - flower.born) / 650
-    );
-
-    const bloom = 1 - Math.pow(1 - age, 3);
-
-    // Movimiento natural del viento
-    const sway = Math.sin(
-        time * flower.speed +
-        flower.phase
-    ) * 0.035 * windStrength;
-
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(bloom, bloom);
-    ctx.translate(-x, -y);
+function drawFlower(flower) {
+    const {
+        x,
+        y,
+        petals,
+        rotation
+    } = flower;
 
     for (let i = 0; i < petals; i++) {
         const angle =
             rotation +
-            (i * Math.PI * 2) / petals +
-            sway;
+            (i * Math.PI * 2) / petals;
 
-        drawPetal(flower, angle, i, time);
+        drawPetal(flower, angle, i);
     }
 
     drawCenter(flower);
-
-    ctx.restore();
 }
 
 // ===============================
-// FONDO Y LUZ AMBIENTAL
+// FONDO ESTÁTICO
 // ===============================
 
 function drawBackground() {
-    const sky = ctx.createLinearGradient(0, 0, 0, h);
+    const sky = ctx.createLinearGradient(
+        0, 0, 0, h
+    );
 
-    sky.addColorStop(0, "#a9cce2");
+    sky.addColorStop(0, "#b9d5e5");
     sky.addColorStop(0.28, "#d5d4e5");
     sky.addColorStop(0.62, "#f7dce5");
     sky.addColorStop(1, "#c5d5b6");
@@ -267,223 +304,105 @@ function drawBackground() {
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, w, h);
 
-    // Luz del sol
+    // Luz ambiental suave
     const sun = ctx.createRadialGradient(
-        w * 0.78, h * 0.17, 5,
-        w * 0.78, h * 0.17, h * 0.7
+        w * 0.78,
+        h * 0.17,
+        5,
+        w * 0.78,
+        h * 0.17,
+        h * 0.7
     );
 
-    sun.addColorStop(0, "rgba(255,255,235,0.55)");
-    sun.addColorStop(0.2, "rgba(255,240,220,0.22)");
-    sun.addColorStop(1, "rgba(255,255,255,0)");
+    sun.addColorStop(
+        0,
+        "rgba(255,255,235,0.45)"
+    );
+
+    sun.addColorStop(
+        0.4,
+        "rgba(255,240,220,0.12)"
+    );
+
+    sun.addColorStop(
+        1,
+        "rgba(255,255,255,0)"
+    );
 
     ctx.fillStyle = sun;
     ctx.fillRect(0, 0, w, h);
-
-    // Resplandor general
-    const atmosphere = ctx.createRadialGradient(
-        w / 2, h / 2, 0,
-        w / 2, h / 2, Math.max(w, h) * 0.8
-    );
-
-    atmosphere.addColorStop(
-        0, "rgba(255,255,255,0.06)"
-    );
-
-    atmosphere.addColorStop(
-        1, "rgba(255,210,225,0.18)"
-    );
-
-    ctx.fillStyle = atmosphere;
-    ctx.fillRect(0, 0, w, h);
 }
 
 // ===============================
-// POLEN Y PARTÍCULAS
+// COMPOSICIÓN DEL JARDÍN
 // ===============================
 
-function initializeParticles() {
-    particles = [];
-
-    for (let i = 0; i < 110; i++) {
-        particles.push({
-            x: random(0, w),
-            y: random(0, h),
-            size: random(0.5, 2),
-            speed: random(0.2, 0.5),
-            opacity: random(0.12, 0.4),
-            phase: random(0, 10)
-        });
-    }
-}
-
-function drawParticles() {
-    particles.forEach(p => {
-        p.x += p.speed * windStrength;
-
-        p.y += Math.sin(
-            windTime + p.x * 0.01 + p.phase
-        ) * 0.3;
-
-        if (p.x > w + 10) {
-            p.x = -10;
-            p.y = random(0, h);
-        }
-
-        const alpha = p.opacity * (
-            0.65 +
-            Math.sin(windTime * 2 + p.phase) * 0.35
-        );
-
-        ctx.fillStyle =
-            `rgba(255,255,255,${alpha})`;
-
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ctx.fill();
-    });
-}
-
-// ===============================
-// PÉTALOS VOLANDO
-// ===============================
-
-function createFlyingPetal() {
-    flyingPetals.push({
-        x: random(-30, 0),
-        y: random(0, h),
-        size: random(3, 7),
-        speedX: random(2, 5),
-        speedY: random(-0.4, 0.4),
-        rotation: random(0, Math.PI * 2),
-        rotationSpeed: random(-0.025, 0.025),
-        phase: random(0, 10),
-        color: [
-            "#ffb6c9",
-            "#ffffff",
-            "#ffd0dc",
-            "#f48fb1"
-        ][Math.floor(Math.random() * 4)]
-    });
-}
-
-function drawFlyingPetals() {
-    if (Math.random() < 0.035) {
-        createFlyingPetal();
-    }
-
-    flyingPetals.forEach((p, index) => {
-        p.x += p.speedX * windStrength;
-
-        p.y += p.speedY +
-            Math.sin(windTime * 2 + p.phase) * 0.65;
-
-        p.rotation += p.rotationSpeed;
-
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.rotation);
-
-        ctx.fillStyle = p.color;
-        ctx.globalAlpha = 0.85;
-
-        ctx.beginPath();
-        ctx.ellipse(
-            0, 0,
-            p.size,
-            p.size * 0.45,
-            0, 0, Math.PI * 2
-        );
-        ctx.fill();
-
-        ctx.restore();
-
-        if (
-            p.x > w + 30 ||
-            p.y < -50 ||
-            p.y > h + 50
-        ) {
-            flyingPetals.splice(index, 1);
-        }
-    });
-}
-
-// ===============================
-// VIENTO AMBIENTAL
-// ===============================
-
-function drawWind() {
-    windTime += 0.016;
-
-    // Ráfagas suaves y cambiantes
-    windStrength =
-        0.7 +
-        Math.sin(windTime * 0.5) * 0.25 +
-        Math.sin(windTime * 0.17) * 0.15;
-
-    drawParticles();
-    drawFlyingPetals();
-}
-
-// ===============================
-// COMPOSICIÓN
-// ===============================
 
 function initializeGarden() {
     flowers = [];
 
-    const radius = Math.min(w, h) * 1.0;//0.34;
+    // Distribuir flores por toda la pantalla
+    const columns = 5;
+    const rows = 5;
 
-    for (let i = 0; i < 84; i++) {
-        const angle = random(0, Math.PI * 2);
-        const distance = Math.sqrt(Math.random()) * radius;
+    const cellWidth = w / columns;
+    const cellHeight = h / rows;
 
-        const fx =
-            w / 2 +
-            Math.cos(angle) * distance * 1.15;
+    for (let i = 0; i < 512; i++) { //----------------------------- nº flores
+        const col = i % columns;
+        const row = Math.floor(i / columns);
 
-        const fy =
-            h / 2 +
-            Math.sin(angle) * distance * 0.85;
+        const fx = col * cellWidth + random(10, cellWidth - 10);
+        const fy = row * cellHeight + random(10, cellHeight - 10);
 
-        createFlower(fx, fy, random(0.65, 1.4));
+        createFlower(
+            fx,
+            fy,
+            random(0.65, 1.15)
+        );
     }
+
+    drawScene();
 }
 
+
 // ===============================
-// ANIMACIÓN PRINCIPAL
+// DIBUJAR TODA LA ESCENA
 // ===============================
 
-function animate(time) {
+function drawScene() {
+    if (!w || !h) return;
+
     drawBackground();
 
-    drawWind();
-
-    // Flores ordenadas por profundidad
+    // Ordenar por tamaño para simular profundidad
     flowers.sort((a, b) => a.scale - b.scale);
 
     flowers.forEach(flower => {
-        drawFlower(flower, time);
+        drawFlower(flower);
     });
-
-    requestAnimationFrame(animate);
 }
 
-// Crear jardín
-resize();
-initializeParticles();
-initializeGarden();
+// ===============================
+// INTERACCIÓN
+// ===============================
 
-requestAnimationFrame(animate);
-
-// Añadir flores al tocar la pantalla
 canvas.addEventListener("pointerdown", e => {
     createFlower(
         e.clientX,
         e.clientY,
-        random(0.85, 1.3)
+        random(0.85, 1.2)
     );
+
+    drawScene();
 });
+
+// ===============================
+// INICIAR
+// ===============================
+
+resize();
+initializeGarden();
 
 </script>
 </body>
