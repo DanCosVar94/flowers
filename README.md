@@ -1,2 +1,2 @@
 # flowers
-Flowers ebverywhere
+Flowers everywhere
